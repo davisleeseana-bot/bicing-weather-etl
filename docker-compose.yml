@@ -24,7 +24,6 @@ services:
     profiles: ["pipeline"]
 
   # ---------- TRANSFORM & LOAD (Member 2) ----------
-  # Uncomment each one when Member 2 adds the code in services/<name>/
   transform-silver:
     build: ./services/transform-silver
     image: bicing-etl/transform-silver:0.1.0
@@ -39,13 +38,17 @@ services:
     volumes: ["./data:/data"]
     profiles: ["pipeline"]
 
-  # load:
-  #   build: ./services/load
-  #   image: bicing-etl/load:0.1.0
-  #   env_file: .env
-  #   volumes: ["./data:/data", "./db/migrations:/migrations"]
-  #   depends_on: [postgres]
-  #   profiles: ["pipeline"]
+  load:
+    build:
+      context: .                          # repo root, so the image can include db/migrations
+      dockerfile: services/load/Dockerfile
+    image: bicing-etl/load:0.1.0
+    env_file: .env
+    volumes: ["./data:/data", "./db/migrations:/migrations"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles: ["pipeline"]
 
   # ---------- STORAGE ----------
   postgres:
