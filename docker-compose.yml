@@ -24,14 +24,14 @@ services:
     profiles: ["pipeline"]
 
   # ---------- TRANSFORM & LOAD (Member 2) ----------
-  # Uncomment when Member 2 adds the code in services/<name>/
-  # transform-silver:
-  #   build: ./services/transform-silver
-  #   image: bicing-etl/transform-silver:0.1.0
-  #   env_file: .env
-  #   volumes: ["./data:/data"]
-  #   profiles: ["pipeline"]
-  #
+  # Uncomment each one when Member 2 adds the code in services/<name>/
+  transform-silver:
+    build: ./services/transform-silver
+    image: bicing-etl/transform-silver:0.1.0
+    env_file: .env
+    volumes: ["./data:/data"]
+    profiles: ["pipeline"]
+
   # transform-gold:
   #   build: ./services/transform-gold
   #   image: bicing-etl/transform-gold:0.1.0
@@ -64,12 +64,8 @@ services:
       retries: 5
 
   # ---------- SERVE ----------
-  dashboard:
-    image: metabase/metabase:latest
-    ports:
-      - "3000:3000"
-    depends_on:
-      - postgres
+  # dashboard: custom FastAPI + JavaScript app (Member 2), replaces Metabase.
+  # Added when services/dashboard/ exists; it will read the Gold tables in postgres.
 
   # ---------- ORCHESTRATION (Member 1) ----------
   # Gives Airflow safe, limited access to Docker so it can start the pipeline containers

@@ -29,7 +29,7 @@ IMAGES = {
     "transform_gold": "bicing-etl/transform-gold:0.1.0",
     "load": "bicing-etl/load:0.1.0",
 }
-PLACEHOLDERS = {"transform_silver", "transform_gold", "load"}   # not built yet
+PLACEHOLDERS = {"transform_gold", "load"}   # not built yet
 
 # Settings passed to every container
 PIPELINE_ENV = {

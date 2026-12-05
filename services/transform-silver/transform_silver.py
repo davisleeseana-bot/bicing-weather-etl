@@ -187,8 +187,15 @@ def transform_status(report: dict) -> None:
         .select(list(STATUS_COLUMNS))
         .with_columns(reported_ts=madrid("last_reported"), snapshot_ts=madrid("last_updated"))
     )
-    stats = {"rows_in_period": 0, "invalid_removed": 0, "duplicates_removed": 0, "rows_out": 0,
+    # Rows whose reading (last_reported) falls outside the period: mostly stations whose last
+    # reading is months old and is repeated in every snapshot (stale, not current data).
+    rows_raw, outside = base.select(
+        pl.len(), ((pl.col("reported_ts") < start) | (pl.col("reported_ts") >= end)).sum()
+    ).collect().row(0)
+    stats = {"rows_raw": rows_raw, "outside_period_or_stale_removed": outside,
+             "rows_in_period": 0, "invalid_removed": 0, "duplicates_removed": 0, "rows_out": 0,
              "bike_type_sum_mismatch": 0, "by_status": {}}
+    log.info("bicing_status: %d raw rows, %d with a reading outside the period (stale) removed", rows_raw, outside)
     snapshot_times = []
 
     for month in months_between(START_DATE, END_DATE):
