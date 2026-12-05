@@ -11,7 +11,9 @@
     // ${PWD}/data into each stage container, which only works when Docker runs
     // inside this machine and sees the same paths.
     "ghcr.io/devcontainers/features/docker-in-docker:2": {},
-    "ghcr.io/devcontainers/features/github-cli:1": {}
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    // Lets "gh codespace ssh" run commands in the codespace from a local terminal
+    "ghcr.io/devcontainers/features/sshd:1": {}
   },
   // Airflow + TimescaleDB + the transform stages need more than the 2-core default
   "hostRequirements": {
