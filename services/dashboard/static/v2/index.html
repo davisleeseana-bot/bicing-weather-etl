@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bicing Barcelona: rebalancing dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="/static/v2/v2.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <h1>Bicing Barcelona — <span id="view-title">Rebalancing Operations</span></h1>
+    <nav class="tabs" role="tablist" aria-label="Dashboard view">
+      <button role="tab" data-view="ops" aria-selected="true">Rebalancing operations</button>
+      <button role="tab" data-view="fleet" aria-selected="false">Weather &amp; fleet analytics</button>
+    </nav>
+    <a class="classic" href="/">Classic dashboard</a>
+  </header>
+
+  <!-- One filter bar for both views; every widget listens to it -->
+  <div class="filterbar" role="group" aria-label="Filters">
+    <label class="pick"><span>Time slot</span>
+      <select id="f-slot">
+        <option value="all">All day</option>
+        <option value="night">Night 00:00–06:59</option>
+        <option value="morning" selected>Morning peak 07:00–10:59</option>
+        <option value="midday">Midday 11:00–15:59</option>
+        <option value="evening">Evening peak 16:00–20:59</option>
+        <option value="late">Late 21:00–23:59</option>
+      </select>
+    </label>
+    <label class="pick"><span>Days</span>
+      <select id="f-day">
+        <option value="weekday" selected>Mon–Fri</option>
+        <option value="weekend">Sat–Sun</option>
+        <option value="all">All days</option>
+      </select>
+    </label>
+    <label class="pick"><span>Weather</span>
+      <select id="f-weather">
+        <option value="any" selected>Any</option>
+        <option value="dry">Dry &amp; calm</option>
+        <option value="rainy">Rainy</option>
+        <option value="windy">Windy (&gt;25 km/h)</option>
+        <option value="rain_wind">Rain + wind</option>
+      </select>
+    </label>
+    <label class="pick"><span>District</span>
+      <select id="f-district"><option value="all">All</option></select>
+    </label>
+    <label class="pick"><span>Period</span>
+      <select id="f-month"><option value="all">Sep–Oct 2026</option></select>
+    </label>
+    <div class="seg" id="f-mode" role="radiogroup" aria-label="Problem">
+      <button data-value="failure" aria-pressed="true">Empty + full</button>
+      <button data-value="empty" aria-pressed="false">Empty</button>
+      <button data-value="full" aria-pressed="false">Full</button>
+    </div>
+    <button class="chip" id="cell-chip" hidden title="Remove the weekday and hour picked on the heatmap"></button>
+  </div>
+  <p class="status" id="status"></p>
+
+  <!-- ===================== View 1: rebalancing operations (Q1, Q2, Q5) ===================== -->
+  <section id="view-ops" class="view">
+    <div class="kpis" aria-label="Headline figures for the selection">
+      <div class="kpi kpi-empty"><div><b id="k-empty">–</b> avg time empty</div><small id="k-empty-d"></small></div>
+      <div class="kpi kpi-full"><div><b id="k-full">–</b> avg time full</div><small id="k-full-d"></small></div>
+      <div class="kpi kpi-ebike"><div><b id="k-ebike">–</b> no e-bike</div><small id="k-ebike-d"></small></div>
+      <div class="kpi kpi-stations"><div><b id="k-stations">–</b> stations active</div><small id="k-stations-d"></small></div>
+    </div>
+
+    <div class="ops-split">
+      <section class="card map-card">
+        <div class="card-head">
+          <h2>Where stations fail</h2>
+          <span class="hint">Size = share of time with the problem. Click a dot for details.</span>
+        </div>
+        <div id="map" class="map" aria-label="Map of stations coloured by their usual problem"></div>
+        <div class="legend" id="map-legend"></div>
+      </section>
+
+      <section class="card prio-card">
+        <div class="card-head">
+          <h2>Top 20 rebalancing priorities</h2>
+          <div class="seg seg-sm" id="f-sort" role="radiogroup" aria-label="Rank by">
+            <button data-value="score" aria-pressed="true" title="max(% empty, % full) × (1 + station activity ÷ city activity)">Priority score</button>
+            <button data-value="empty" aria-pressed="false">% Empty</button>
+            <button data-value="full" aria-pressed="false">% Full</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="prio" id="prio">
+            <thead><tr><th>#</th><th>Station</th><th>District</th><th>Action</th>
+              <th class="num" title="Share of time empty or full">Failure</th>
+              <th class="num" title="Activity per hour (usage proxy: bikes taken + returned)">Activity/h</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="hint" id="prio-note"></p>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 id="heat-title">Failure concentration (hour × weekday)</h2>
+        <span class="hint">Click a cell to filter the map and the list to that weekday and hour.</span>
+      </div>
+      <div id="heatmap" class="chart chart-heat" aria-label="Heatmap of weekday by hour"></div>
+    </section>
+  </section>
+
+  <!-- ===================== View 2: weather & fleet analytics (Q3, Q4) ===================== -->
+  <section id="view-fleet" class="view" hidden>
+    <div class="grid2">
+      <section class="card">
+        <div class="card-head">
+          <h2>Rain &amp; wind: failures vs activity</h2>
+          <span class="hint">Weather filter not applied: the bands are what is compared.</span>
+        </div>
+        <div id="c-rain" class="chart chart-2" aria-label="Failures and activity by rain and wind"></div>
+      </section>
+      <section class="card">
+        <div class="card-head">
+          <h2>Shortage by bike type (hourly)</h2>
+          <span class="hint">All hours shown; the shaded band is the selected time slot.</span>
+        </div>
+        <div id="c-hourly" class="chart chart-2" aria-label="No e-bike versus no mechanical bike by hour"></div>
+      </section>
+      <section class="card">
+        <div class="card-head">
+          <h2>Temperature bands vs availability</h2>
+          <span class="hint">Weather filter not applied.</span>
+        </div>
+        <div id="c-temp" class="chart chart-2" aria-label="Failures and activity by temperature band"></div>
+      </section>
+      <section class="card">
+        <div class="card-head">
+          <h2 id="bk-title">E-bike vs mechanical shortage by station altitude</h2>
+          <div class="seg seg-sm" id="f-breakdown" role="radiogroup" aria-label="Break down by">
+            <button data-value="altitude" aria-pressed="true">Altitude</button>
+            <button data-value="districts" aria-pressed="false">District</button>
+          </div>
+        </div>
+        <div id="c-breakdown" class="chart chart-2" aria-label="Shortage by altitude or district"></div>
+      </section>
+    </div>
+  </section>
+
+  <footer class="notes">
+    <p><b>How to read this.</b> <i>Empty</i> = no bike to take; <i>full</i> = no free dock. Shares are the fraction of
+      5-minute snapshots, counting only stations in service, weighted by how many snapshots each hour has.
+      <i>Activity</i> estimates usage from changes in the number of bikes between snapshots; it is not a trip count.
+      Hours with no data are left out of every figure, never counted as zero.</p>
+    <p><b>Priority score</b> = max(% empty, % full) × (1 + station activity ÷ city activity) for the selected filters,
+      so a busy station that fails as often as a quiet one comes first. <b>Refill</b> (drop bikes) when empty ≥ full,
+      otherwise <b>Clear</b> (pick bikes up).</p>
+    <p><b>Bands.</b> Rain: dry &lt; 0.1 mm/h, light 0.1–2 mm/h, heavy &gt; 2 mm/h. Wind: high &gt; 25 km/h.
+      Altitude: low &lt; 25 m, mid 25–75 m, high &gt; 75 m. Data: Open Data BCN (Bicing) · Open-Meteo.</p>
+    <p id="last-run"></p>
+  </footer>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script src="/static/v2/v2.js"></script>
+</body>
+</html>
