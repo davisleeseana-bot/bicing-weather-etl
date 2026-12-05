@@ -57,6 +57,7 @@ def stage(task_id: str):
         task_id=task_id,
         image=IMAGES[task_id],
         docker_url="tcp://docker-proxy:2375",   # talks to Docker through the socket proxy
+        api_version="auto",                     # match whatever Docker version is installed
         network_mode="bicing-etl_default",      # same network as postgres
         mounts=[Mount(source=f"{HOST_PROJECT_DIR}/data", target="/data", type="bind")],
         environment=PIPELINE_ENV,
