@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bicing availability planner</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="viz-root">
+
+  <header class="page-header">
+    <div>
+      <h1>Bicing availability planner</h1>
+      <p class="subtitle" id="period">Loading…</p>
+    </div>
+    <p class="source">Data: Open Data BCN (Bicing station status, every 5 min) · Open-Meteo (hourly weather)</p>
+  </header>
+
+  <section class="kpis" aria-label="City-wide figures">
+    <div class="kpi"><span class="kpi-value" id="kpi-empty">–</span><span class="kpi-label">of station time <b>empty</b> (no bike to take)</span></div>
+    <div class="kpi"><span class="kpi-value" id="kpi-full">–</span><span class="kpi-label">of station time <b>full</b> (no dock to return)</span></div>
+    <div class="kpi"><span class="kpi-value" id="kpi-ebike">–</span><span class="kpi-label">of station time with <b>no e-bike</b></span></div>
+    <div class="kpi"><span class="kpi-value" id="kpi-stations">–</span><span class="kpi-label">stations in service</span></div>
+  </section>
+  <p class="note" id="gap-note"></p>
+
+  <!-- 5. Priorities: the success criterion, so it comes first -->
+  <section class="card" id="priorities">
+    <div class="card-head">
+      <div>
+        <h2>Which stations should the vans visit first?</h2>
+        <p class="card-sub">Top 20 stations most often empty or full in the chosen time slot and weather, from Sep–Oct 2026.</p>
+      </div>
+    </div>
+    <div class="filters" role="group" aria-label="Priority filters">
+      <label>Hour
+        <select id="f-hour"></select>
+      </label>
+      <div class="seg" data-filter="day" role="radiogroup" aria-label="Day type">
+        <button data-value="weekday" aria-pressed="true">Weekday</button>
+        <button data-value="weekend">Weekend</button>
+        <button data-value="all">All days</button>
+      </div>
+      <div class="seg" data-filter="weather" role="radiogroup" aria-label="Weather">
+        <button data-value="any" aria-pressed="true">Any weather</button>
+        <button data-value="dry">Dry</button>
+        <button data-value="rainy">Rain</button>
+      </div>
+      <div class="seg" data-filter="risk" role="radiogroup" aria-label="Problem">
+        <button data-value="either" aria-pressed="true">Empty or full</button>
+        <button data-value="empty">Empty</button>
+        <button data-value="full">Full</button>
+      </div>
+    </div>
+    <p class="note" id="prio-note"></p>
+    <div class="split">
+      <div id="prio-map" class="map" aria-label="Map of the top 20 stations"></div>
+      <div class="table-wrap">
+        <table class="data-table" id="prio-table">
+          <thead><tr><th>#</th><th>Station</th><th>District</th><th class="num">Empty</th><th class="num">Full</th><th class="num">Avg bikes</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1. Where? -->
+  <section class="card" id="where">
+    <div class="card-head">
+      <div>
+        <h2>Where do stations fail?</h2>
+        <p class="card-sub">Share of time each station was empty or full, whole period. Darker = more often.</p>
+      </div>
+      <div class="seg" data-filter="where" role="radiogroup" aria-label="Metric">
+        <button data-value="pct_time_empty" aria-pressed="true">Empty</button>
+        <button data-value="pct_time_full">Full</button>
+        <button data-value="pct_time_no_ebike">No e-bike</button>
+      </div>
+    </div>
+    <div class="split">
+      <div>
+        <div id="where-map" class="map" aria-label="Map of all stations"></div>
+        <div class="legend-ramp" id="where-legend"></div>
+      </div>
+      <div id="district-chart" class="chart" aria-label="Districts"></div>
+    </div>
+  </section>
+
+  <!-- 2. When? -->
+  <section class="card" id="when">
+    <div class="card-head">
+      <div>
+        <h2>When do failures concentrate?</h2>
+        <p class="card-sub">Hour × weekday, all stations. Darker = higher.</p>
+      </div>
+      <div class="seg" data-filter="when" role="radiogroup" aria-label="Metric">
+        <button data-value="pct_time_empty" aria-pressed="true">Empty</button>
+        <button data-value="pct_time_full">Full</button>
+        <button data-value="pct_time_no_ebike">No e-bike</button>
+        <button data-value="avg_activity_per_station_hour">Activity</button>
+      </div>
+    </div>
+    <div id="heatmap-chart" class="chart chart-tall" aria-label="Hour by weekday heatmap"></div>
+  </section>
+
+  <!-- 3. Weather -->
+  <section class="card" id="weather">
+    <div class="card-head">
+      <div>
+        <h2>How does the weather change things?</h2>
+        <p class="card-sub">All stations, by weather band. The number under each bar is how many hours had that weather.</p>
+      </div>
+      <div class="seg" data-filter="weather-metric" role="radiogroup" aria-label="Metric">
+        <button data-value="avg_activity_per_station_hour" aria-pressed="true">Activity</button>
+        <button data-value="pct_time_empty">Empty</button>
+        <button data-value="pct_time_full">Full</button>
+      </div>
+    </div>
+    <div class="three">
+      <div><h3>Rain</h3><div id="w-rain" class="chart chart-small"></div></div>
+      <div><h3>Temperature</h3><div id="w-temperature" class="chart chart-small"></div></div>
+      <div><h3>Wind</h3><div id="w-wind" class="chart chart-small"></div></div>
+    </div>
+  </section>
+
+  <!-- 4. Bike type -->
+  <section class="card" id="bike-type">
+    <div class="card-head">
+      <div>
+        <h2>Are e-bikes harder to find than mechanical bikes?</h2>
+        <p class="card-sub">Share of station time with no bike of each type, by hour of day.</p>
+      </div>
+    </div>
+    <div id="bike-chart" class="chart" aria-label="E-bike vs mechanical shortages by hour"></div>
+  </section>
+
+  <footer class="notes">
+    <p><b>How to read this.</b> "Empty" = no bike available; "full" = no free dock. Shares are the fraction of
+      5-minute snapshots, counting only stations in service. "Activity" estimates usage from changes in the number of
+      bikes between snapshots; it is not a trip count. Hours with no data are excluded from every figure.</p>
+    <p id="last-run"></p>
+  </footer>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

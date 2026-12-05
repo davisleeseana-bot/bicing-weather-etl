@@ -73,7 +73,7 @@ docker compose run --rm extract-bicing
 | Service | URL |
 |---|---|
 | Airflow | http://localhost:8080 |
-| Dashboard (FastAPI + JS, coming soon) | http://localhost:8000 |
+| Dashboard (`docker compose up -d dashboard`) | http://localhost:8000 (API docs: /docs) |
 | PostgreSQL | `localhost:5432` (credentials in `.env`) |
 
 ### Stop everything
