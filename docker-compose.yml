@@ -32,13 +32,13 @@ services:
     volumes: ["./data:/data"]
     profiles: ["pipeline"]
 
-  # transform-gold:
-  #   build: ./services/transform-gold
-  #   image: bicing-etl/transform-gold:0.1.0
-  #   env_file: .env
-  #   volumes: ["./data:/data"]
-  #   profiles: ["pipeline"]
-  #
+  transform-gold:
+    build: ./services/transform-gold
+    image: bicing-etl/transform-gold:0.1.0
+    env_file: .env
+    volumes: ["./data:/data"]
+    profiles: ["pipeline"]
+
   # load:
   #   build: ./services/load
   #   image: bicing-etl/load:0.1.0

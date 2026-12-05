@@ -339,6 +339,9 @@ def transform_stations(report: dict) -> None:
 
     stations = add_lineage(pl.DataFrame(records, infer_schema_length=None).with_columns(
         pl.col("station_id").cast(pl.Int32),
+        pl.col("version").cast(pl.Int16),
+        pl.col("valid_from").dt.convert_time_zone(TZ),
+        pl.col("valid_to").dt.convert_time_zone(TZ),
         pl.col("capacity").cast(pl.Int16),
         pl.col("district_code").cast(pl.Int8),
         pl.col("neighbourhood_code").cast(pl.Int16),
