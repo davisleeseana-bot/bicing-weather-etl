@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Project data: never commit data files, only keep the folder structure ---
+data/**
+!data/**/
+!data/**/.gitkeep
