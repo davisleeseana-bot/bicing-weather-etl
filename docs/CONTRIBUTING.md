@@ -34,7 +34,7 @@ Everyone follows them so that the code, the containers and the data stay traceab
 1. Push your branch: `git push -u origin feature/my-task`
 2. Open a pull request on GitHub into `main`.
 3. Describe what the PR does and how you tested it.
-4. At least **one teammate reviews and approves** before merging.
+4. A teammate reviews it when possible (with a tight deadline, the author may merge after a self-check that the pipeline still runs).
 5. Merge with **Squash and merge**, then delete the branch.
 
 ## 4. Releases (code versions)
@@ -47,10 +47,9 @@ Everyone follows them so that the code, the containers and the data stay traceab
 
   | Tag | Milestone |
   |---|---|
-  | `v0.1.0` | Repo + docker-compose skeleton + extract containers (Week 1) |
-  | `v0.2.0` | Transform, load and Airflow DAG (Week 2) |
-  | `v0.3.0` | Interface and end-to-end pipeline (Week 3) |
-  | `v1.0.0` | Final delivery (Week 4) |
+  | `v0.1.0` | Repo + docker-compose skeleton + extract containers |
+  | `v0.2.0` | Transform, load and Airflow DAG working end to end |
+  | `v1.0.0` | Final delivery |
 
 ## 5. Container versions
 
