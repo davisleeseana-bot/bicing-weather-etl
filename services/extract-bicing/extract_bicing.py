@@ -11,6 +11,7 @@ Settings (environment variables):
 """
 import logging
 import os
+import re
 import sys
 import time
 from datetime import date, datetime
@@ -73,25 +74,40 @@ def list_resources(dataset_id: str) -> list[dict]:
     return body["result"]["resources"]
 
 
-def download_and_extract(url: str, out_dir: str) -> None:
+def file_name_for(resource: dict) -> str:
+    """Build a readable file name from the CKAN resource name.
+    (The download URLs all end in '/download', so they can't be used as file names.)"""
+    name = resource.get("name") or resource.get("id")
+    name = re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("_")
+    # The portal's "format" can be a MIME type like "application/x-7z-compressed",
+    # so only add an extension when the name has none.
+    if not os.path.splitext(name)[1]:
+        fmt = (resource.get("format") or "").lower()
+        name += ".7z" if "7z" in fmt else ".bin"
+    return name
+
+
+def download_and_extract(resource: dict, out_dir: str) -> None:
+    url = resource["url"]
     os.makedirs(out_dir, exist_ok=True)
-    archive_path = os.path.join(out_dir, os.path.basename(url.split("?")[0]))
+    archive_path = os.path.join(out_dir, file_name_for(resource))
     if os.path.exists(archive_path):
         log.info("Already downloaded, skipping: %s", archive_path)   # idempotent: safe to re-run
         return
-    log.info("Downloading %s", url)
+    log.info("Downloading %s  (%s)", resource.get("name"), url)
     response = get_with_retries(url, stream=True)
     tmp_path = archive_path + ".part"
     with open(tmp_path, "wb") as f:
         for chunk in response.iter_content(chunk_size=1024 * 1024):
             f.write(chunk)
     os.rename(tmp_path, archive_path)   # only a complete download gets the final name
-    log.info("Saved %.1f MB", os.path.getsize(archive_path) / 1e6)
+    log.info("Saved %s (%.1f MB)", os.path.basename(archive_path), os.path.getsize(archive_path) / 1e6)
 
-    if archive_path.lower().endswith(".7z"):
+    if py7zr.is_7zfile(archive_path):   # check the file's content, not its name
         with py7zr.SevenZipFile(archive_path, mode="r") as archive:
+            names = archive.getnames()
             archive.extractall(path=out_dir)
-        log.info("Extracted into %s", out_dir)
+        log.info("Extracted %s into %s", names, out_dir)
 
 
 def main() -> int:
@@ -111,7 +127,7 @@ def main() -> int:
                     log.error("   %s  ->  %s", r.get("name"), r.get("url"))
                 raise RuntimeError(f"Missing {source} for {month}")
             for r in matches:
-                download_and_extract(r["url"], out_dir)
+                download_and_extract(r, out_dir)
 
     log.info("extract-bicing finished")
     return 0

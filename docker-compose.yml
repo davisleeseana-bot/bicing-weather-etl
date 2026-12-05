@@ -17,7 +17,7 @@ services:
 
   extract-bicing:
     build: ./services/extract-bicing
-    image: bicing-etl/extract-bicing:0.1.0
+    image: bicing-etl/extract-bicing:0.1.1
     env_file: .env
     volumes:
       - ./data:/data
@@ -71,7 +71,45 @@ services:
     depends_on:
       - postgres
 
-  # frontend (Member 2) and orchestrator (Airflow, Member 1) are added later.
+  # ---------- ORCHESTRATION (Member 1) ----------
+  # Gives Airflow safe, limited access to Docker so it can start the pipeline containers
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    environment:
+      CONTAINERS: 1
+      IMAGES: 1
+      NETWORKS: 1
+      VOLUMES: 1
+      POST: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  orchestrator:
+    image: apache/airflow:2.10.5
+    env_file: .env
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
+      AIRFLOW__WEBSERVER__SECRET_KEY: bicing-etl-local-secret
+      HOST_PROJECT_DIR: ${PWD}          # project folder on the host, for the data mount
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - airflow-db:/opt/airflow/db
+    ports:
+      - "8080:8080"
+    depends_on:
+      - docker-proxy
+      - postgres
+    command: >
+      bash -c "export AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=sqlite:////opt/airflow/db/airflow.db &&
+               airflow db migrate &&
+               (airflow users create --username admin --password admin --firstname Admin
+                 --lastname User --role Admin --email admin@example.com || true) &&
+               (airflow scheduler &) &&
+               exec airflow webserver"
+
+  # frontend (Member 2) is added later.
 
 volumes:
   pgdata:
+  airflow-db:
