@@ -276,7 +276,9 @@ function failureActivityChart(id, rows, labels, baseBand, kind) {
     ],
     yAxis: [
       pctAxis({ gridIndex: 0, name: "% of time", splitNumber: 3 }),
-      { type: "value", gridIndex: 1, ...axis(), name: "Activity / station-hour", splitNumber: 2 },
+      // headroom above the tallest bar so its label ("baseline", "−7%") stays clear of the axis name
+      { type: "value", gridIndex: 1, ...axis(), name: "Activity / station-hour", splitNumber: 2,
+        max: (v) => Math.ceil(v.max * 1.5) },
     ],
     series: [series("% Empty", "pct_time_empty", css("--empty"), 0), series("% Full", "pct_time_full", css("--full"), 0), act],
   }, true);
