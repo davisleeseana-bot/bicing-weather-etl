@@ -1,0 +1,36 @@
+{
+  // GitHub Codespaces / Dev Container: a cloud Linux machine with Docker,
+  // so the whole pipeline (docker compose, Airflow) runs without Docker Desktop.
+  "name": "bicing-weather-etl",
+  // Plain Debian base: the python:*-bookworm image ships a Yarn apt source whose
+  // expired key makes the Docker feature's apt-get update fail.
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/python:1": { "version": "3.12" },
+    // Docker-in-Docker (not docker-outside-of-docker): the Airflow DAG bind-mounts
+    // ${PWD}/data into each stage container, which only works when Docker runs
+    // inside this machine and sees the same paths.
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    // Lets "gh codespace ssh" run commands in the codespace from a local terminal
+    "ghcr.io/devcontainers/features/sshd:1": {}
+  },
+  // Airflow + TimescaleDB + the transform stages need more than the 2-core default
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "16gb",
+    "storage": "32gb"
+  },
+  "forwardPorts": [8080, 5432],
+  "portsAttributes": {
+    "8080": { "label": "Airflow" },
+    "5432": { "label": "PostgreSQL" }
+  },
+  // Create .env from the template the first time (never overwrites an existing one)
+  "postCreateCommand": "cp -n .env.example .env || true",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python", "ms-azuretools.vscode-docker"]
+    }
+  }
+}

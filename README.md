@@ -11,7 +11,7 @@ or full, so BSM can plan bike rebalancing proactively.
 ```
  EXTRACT                 TRANSFORM                      LOAD          SERVE
  extract-bicing  ─┐
-                  ├─> transform-silver ─> transform-gold ─> load ─> PostgreSQL ─> Metabase / JS frontend
+                  ├─> transform-silver ─> transform-gold ─> load ─> PostgreSQL ─> dashboard (FastAPI + JS)
  extract-weather ─┘        (Silver)          (Gold)              (TimescaleDB)
      (Bronze)
 
@@ -73,7 +73,7 @@ docker compose run --rm extract-bicing
 | Service | URL |
 |---|---|
 | Airflow | http://localhost:8080 |
-| Metabase (`docker compose up -d dashboard`) | http://localhost:3000 |
+| Dashboard (FastAPI + JS, coming soon) | http://localhost:8000 |
 | PostgreSQL | `localhost:5432` (credentials in `.env`) |
 
 ### Stop everything
