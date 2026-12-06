@@ -65,10 +65,22 @@ services:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s
       retries: 5
+      start_period: 120s      # crash recovery after an unclean stop can take over a minute
 
   # ---------- SERVE ----------
-  # dashboard: custom FastAPI + JavaScript app (Member 2), replaces Metabase.
-  # Added when services/dashboard/ exists; it will read the Gold tables in postgres.
+  # Custom dashboard (Member 2): FastAPI API + JavaScript front end, reads the Gold tables.
+  # Open http://localhost:8000 (API docs: http://localhost:8000/docs)
+  dashboard:
+    build: ./services/dashboard
+    image: bicing-etl/dashboard:0.1.0
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   # ---------- ORCHESTRATION (Member 1) ----------
   # Gives Airflow safe, limited access to Docker so it can start the pipeline containers
