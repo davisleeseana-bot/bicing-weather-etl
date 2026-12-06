@@ -27,7 +27,7 @@ from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
-VERSION = "dashboard:0.2.0"
+VERSION = "dashboard:0.2.1"
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "..", "static")
 
 CONNINFO = (

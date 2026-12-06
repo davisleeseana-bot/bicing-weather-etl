@@ -72,7 +72,7 @@ services:
   # Open http://localhost:8000 (alternative design: http://localhost:8000/v2; API docs: /docs)
   dashboard:
     build: ./services/dashboard
-    image: bicing-etl/dashboard:0.2.0
+    image: bicing-etl/dashboard:0.2.1
     env_file: .env
     environment:
       POSTGRES_HOST: postgres
