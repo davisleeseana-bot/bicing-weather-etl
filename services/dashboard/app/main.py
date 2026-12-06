@@ -13,6 +13,8 @@ Reads only the Gold tables and views in PostgreSQL (created by the load stage) a
   GET /api/bike-type       4. Bike type: no e-bike vs no mechanical bike, by hour of day
   GET /api/priorities      5. Priorities: top N stations for a time slot and weather condition
 
+  GET /v2                  alternative dashboard (design in docs/Dishboard.docx); its API is /api/v2/*, see v2.py
+
 Interactive API docs: /docs
 """
 import os
@@ -25,7 +27,7 @@ from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
-VERSION = "dashboard:0.1.0"
+VERSION = "dashboard:0.2.0"
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "..", "static")
 
 CONNINFO = (
@@ -172,4 +174,12 @@ def index():
     return FileResponse(os.path.join(STATIC_DIR, "index.html"))
 
 
+@app.get("/v2", include_in_schema=False)
+def index_v2():
+    return FileResponse(os.path.join(STATIC_DIR, "v2", "index.html"))
+
+
+from .v2 import router as v2_router  # noqa: E402  (v2 imports query from this module)
+
+app.include_router(v2_router)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

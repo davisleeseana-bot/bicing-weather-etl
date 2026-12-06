@@ -69,10 +69,10 @@ services:
 
   # ---------- SERVE ----------
   # Custom dashboard (Member 2): FastAPI API + JavaScript front end, reads the Gold tables.
-  # Open http://localhost:8000 (API docs: http://localhost:8000/docs)
+  # Open http://localhost:8000 (alternative design: http://localhost:8000/v2; API docs: /docs)
   dashboard:
     build: ./services/dashboard
-    image: bicing-etl/dashboard:0.1.0
+    image: bicing-etl/dashboard:0.2.0
     env_file: .env
     environment:
       POSTGRES_HOST: postgres
